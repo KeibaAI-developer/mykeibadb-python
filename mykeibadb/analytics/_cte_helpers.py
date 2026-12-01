@@ -24,6 +24,11 @@ class SubjectMapping(NamedTuple):
 
 _KM2_JOIN = "JOIN kyosoba_master2 km2 ON u.ketto_toroku_bango = km2.ketto_toroku_bango"
 
+# 馬毎レース情報の騎手名略称・調教師名略称は、全角4文字に満たない名前の末尾を全角空白で埋めている
+# （'武豊　　'）。騎手マスタ・調教師マスタの略称（'武豊'）と同じ値にするため、末尾の全角空白を除く。
+_KISHU_NAME_EXPR = "RTRIM(u.kishumei_ryakusho, '　')"
+_CHOKYOSHI_NAME_EXPR = "RTRIM(u.chokyoshimei_ryakusho, '　')"
+
 SUBJECT_MAP: dict[Subject, SubjectMapping] = {
     Subject.UMA: SubjectMapping(
         group_col="u.bamei",
@@ -32,14 +37,14 @@ SUBJECT_MAP: dict[Subject, SubjectMapping] = {
         join_sql=None,
     ),
     Subject.KISHU: SubjectMapping(
-        group_col="u.kishumei_ryakusho",
-        name_col="u.kishumei_ryakusho",
+        group_col=_KISHU_NAME_EXPR,
+        name_col=_KISHU_NAME_EXPR,
         code_col="u.kishu_code",
         join_sql=None,
     ),
     Subject.CHOKYOSHI: SubjectMapping(
-        group_col="u.chokyoshimei_ryakusho",
-        name_col="u.chokyoshimei_ryakusho",
+        group_col=_CHOKYOSHI_NAME_EXPR,
+        name_col=_CHOKYOSHI_NAME_EXPR,
         code_col="u.chokyoshi_code",
         join_sql=None,
     ),
