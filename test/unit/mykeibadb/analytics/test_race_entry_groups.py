@@ -89,7 +89,7 @@ def test_get_race_entry_groups_excludes_non_running_entries(mocker: MockerFixtur
 
 
 def test_get_race_entry_groups_subject_includes_subject_column(mocker: MockerFixture) -> None:
-    """subject で主体の列が group_label として SELECT される."""
+    """subject で主体の列（騎手は末尾の全角空白を除いた略称）が group_label として SELECT される."""
     manager = mocker.MagicMock()
     manager.fetch_dataframe.return_value = _make_df([("01", "騎手A"), ("02", "騎手B")])
 
@@ -98,7 +98,7 @@ def test_get_race_entry_groups_subject_includes_subject_column(mocker: MockerFix
     )
 
     sql, _ = _fetched(manager)
-    assert "u.kishumei_ryakusho AS group_label" in sql
+    assert "RTRIM(u.kishumei_ryakusho, '　') AS group_label" in sql
     assert result == {1: "騎手A", 2: "騎手B"}
 
 
