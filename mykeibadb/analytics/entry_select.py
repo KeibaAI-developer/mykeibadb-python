@@ -365,7 +365,7 @@ def _sire_condition_finisher_expr(
     sire_parts = [
         "u2.kakutei_chakujun ~ '^[0-9]{2}$'",
         "u2.kakutei_chakujun != '00'",
-        ran_entry_condition("u2"),
+        ran_entry_condition("u2", history=True),
         "CAST(u2.kakutei_chakujun AS INTEGER) BETWEEN 1 AND %s",
     ]
     params.append(int(source.top_n) if source.top_n is not None else 1)
@@ -378,8 +378,8 @@ def _sire_condition_finisher_expr(
     sire_where = "\n              AND ".join(sire_parts)
     finisher_subq = (
         f"SELECT DISTINCT km2b.ketto1_bamei\n"
-        f"              FROM umagoto_race_joho u2\n"
-        f"              JOIN race_shosai r2 ON u2.race_code = r2.race_code\n"
+        f"              FROM public.umagoto_race_joho u2\n"
+        f"              JOIN public.race_shosai r2 ON u2.race_code = r2.race_code\n"
         f"              JOIN kyosoba_master2 km2b\n"
         f"                ON u2.ketto_toroku_bango = km2b.ketto_toroku_bango\n"
         f"              WHERE {sire_where}"
@@ -491,11 +491,11 @@ def _build_horse_hist_cte() -> str:
         "            TRIM(r2.tokubetsu_kyoso_bango) AS tokubetsu_kyoso_bango,\n"
         "            TRIM(r2.kyosomei_hondai) AS kyosomei_hondai\n"
         "        FROM target_horses th\n"
-        "        JOIN umagoto_race_joho u2\n"
+        "        JOIN public.umagoto_race_joho u2\n"
         "            ON u2.ketto_toroku_bango = th.ketto_toroku_bango\n"
-        "        JOIN race_shosai r2 ON u2.race_code = r2.race_code\n"
+        "        JOIN public.race_shosai r2 ON u2.race_code = r2.race_code\n"
         "        WHERE (r2.kaisai_nen || r2.kaisai_gappi) < (th.kaisai_nen || th.kaisai_gappi)\n"
-        f"          AND {ran_entry_condition('u2')}\n"
+        f"          AND {ran_entry_condition('u2', history=True)}\n"
         "    )"
     )
 

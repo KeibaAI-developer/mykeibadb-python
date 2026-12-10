@@ -192,6 +192,8 @@ df = getter.get_race_shosai(race_code="2025122806050811", convert_codes=False)
 `UMAGOTO_RACE_JOHO`を自前のSQLで引く場合は、`mykeibadb.analytics.ran_entry_condition`が返す条件式をWHERE句に`AND`でつなげると、同じ行を除けます。
 条件式は`RACE_SHOSAI`のサブクエリを含むため、呼び出し側で`RACE_SHOSAI`を結合する必要はありません。
 `apply_virtual_race`で仮のレースを差し込んだSQLでも使え、データ区分を持たない仮の出走の行は除かれません。
+`apply_virtual_race`で上書きした表はインデックスで引けないため、対象の出走より前の過去の出走の別名には`history=True`を付けてください。
+条件式の`RACE_SHOSAI`を`public.`付きで引き、上書きした表を読みません。
 
 ```python
 from mykeibadb.analytics import ran_entry_condition

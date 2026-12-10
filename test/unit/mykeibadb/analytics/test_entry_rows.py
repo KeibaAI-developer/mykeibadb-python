@@ -24,6 +24,14 @@ def test_ran_entry_condition_looks_up_race_shosai_in_subquery() -> None:
     assert "public." not in condition
 
 
+def test_ran_entry_condition_history_looks_up_public_race_shosai() -> None:
+    """過去の出走の条件は、race_shosai を public. 付きで引く."""
+    condition = ran_entry_condition("u2", history=True)
+
+    assert "NOT EXISTS (SELECT 1 FROM public.race_shosai u2_ran_rs" in condition
+    assert "u2.data_kubun = '1'" in condition
+
+
 @pytest.mark.parametrize("alias", ["ran_rs", "u_ran_rs"])
 def test_ran_entry_condition_subquery_alias_differs_from_alias(alias: str) -> None:
     """サブクエリの別名は引数の別名と重ならない."""
