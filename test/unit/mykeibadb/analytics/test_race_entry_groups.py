@@ -188,6 +188,8 @@ def test_get_race_entry_groups_sire_condition_finisher_uses_races_before_race_da
 
     sql, _ = _fetched(manager)
     assert _BEFORE_RACE_SQL in sql
+    assert "FROM public.umagoto_race_joho u2" in sql
+    assert ran_entry_condition("u2", history=True) in sql
 
 
 def test_select_entries_sire_condition_finisher_keeps_all_races(mocker: MockerFixture) -> None:
@@ -288,6 +290,32 @@ def test_get_race_entry_groups_virtual_race_applies_virtual_ctes(mocker: MockerF
     assert sql.startswith("WITH virtual_race_shosai AS MATERIALIZED")
     assert params[2:] == (_RACE_CODE, _EXCLUDED_CODES)
     assert result == {1: "1"}
+
+
+def test_get_race_entry_groups_virtual_race_reads_history_from_public_tables(
+    mocker: MockerFixture,
+) -> None:
+    """virtual_race を指定しても過去走は public. 付きの表から引き、出走馬は上書きした表から引く."""
+    manager = mocker.MagicMock()
+    manager.fetch_dataframe.return_value = _make_df([("01", "3")])
+    manager.execute_query.side_effect = lambda sql, params: (
+        [("race_code",), ("ketto_toroku_bango",), ("umaban",)]
+        if "information_schema" in sql
+        else [(False,)]
+    )
+
+    get_race_entry_groups(
+        manager,
+        _RACE_CODE,
+        GroupBy(kind="history", source=AttrSource(type="past_race_top_n_count", top_n=3)),
+        virtual_race=_virtual_race(),
+    )
+
+    sql, _ = _fetched(manager)
+    assert "JOIN public.umagoto_race_joho u2" in sql
+    assert "JOIN public.race_shosai r2 ON u2.race_code = r2.race_code" in sql
+    assert ran_entry_condition("u2", history=True) in sql
+    assert "FROM umagoto_race_joho u\n" in sql
 
 
 # 準正常系
