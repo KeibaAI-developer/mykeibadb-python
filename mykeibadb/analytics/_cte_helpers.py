@@ -24,6 +24,10 @@ class SubjectMapping(NamedTuple):
 
 _KM2_JOIN = "JOIN kyosoba_master2 km2 ON u.ketto_toroku_bango = km2.ketto_toroku_bango"
 
+# haraimodoshi テーブルが持つ払い戻しの頭数。同着のレースのために、通常の的中頭数より多い
+_TANSHO_PAYOUT_COUNT = 3
+_FUKUSHO_PAYOUT_COUNT = 5
+
 # 馬毎レース情報の騎手名略称・調教師名略称は、全角4文字に満たない名前の末尾を全角空白で埋めている
 # （'武豊　　'）。騎手マスタ・調教師マスタの略称（'武豊'）と同じ値にするため、末尾の全角空白を除く。
 _KISHU_NAME_EXPR = "RTRIM(u.kishumei_ryakusho, '　')"
@@ -282,34 +286,15 @@ def build_payout_ctes() -> str:
     """単勝・複勝払い戻しJOIN用のCTE SQL文字列を返す.
 
     haraimodoshiテーブルから単勝・複勝の払い戻し金額を正規化するCTEを生成する。
+    同着で的中が増えたレースの払い戻しも含める（単勝は3頭分、複勝は5頭分）。
     CTE名: tansho_payouts, fukusho_payouts
 
     Returns:
         str: CTE SQL文字列（WITHキーワードなし、複数CTE）
     """
-    return """fukusho_payouts AS (
-            SELECT race_code, fukusho1_umaban AS umaban,
-                   CAST(TRIM(fukusho1_haraimodoshikin) AS INTEGER) AS payout
-            FROM haraimodoshi
-            WHERE TRIM(fukusho1_haraimodoshikin) ~ '^[0-9]+$'
-              AND TRIM(fukusho1_haraimodoshikin)::INTEGER > 0
-            UNION ALL
-            SELECT race_code, fukusho2_umaban,
-                   CAST(TRIM(fukusho2_haraimodoshikin) AS INTEGER)
-            FROM haraimodoshi WHERE TRIM(fukusho2_haraimodoshikin) ~ '^[0-9]+$'
-              AND TRIM(fukusho2_haraimodoshikin)::INTEGER > 0
-            UNION ALL
-            SELECT race_code, fukusho3_umaban,
-                   CAST(TRIM(fukusho3_haraimodoshikin) AS INTEGER)
-            FROM haraimodoshi WHERE TRIM(fukusho3_haraimodoshikin) ~ '^[0-9]+$'
-              AND TRIM(fukusho3_haraimodoshikin)::INTEGER > 0
-        ),
-        tansho_payouts AS (
-            SELECT race_code, tansho1_umaban AS umaban,
-                   CAST(TRIM(tansho1_haraimodoshikin) AS INTEGER) AS payout
-            FROM haraimodoshi WHERE TRIM(tansho1_haraimodoshikin) ~ '^[0-9]+$'
-              AND TRIM(tansho1_haraimodoshikin)::INTEGER > 0
-        )"""
+    fukusho_cte = _build_payout_cte("fukusho", _FUKUSHO_PAYOUT_COUNT)
+    tansho_cte = _build_payout_cte("tansho", _TANSHO_PAYOUT_COUNT)
+    return f"{fukusho_cte},\n        {tansho_cte}"
 
 
 def shiba_da_expr(race_alias: str) -> str:
@@ -592,3 +577,27 @@ def _jra_only_expr(race_alias: str, case_expr: str) -> str:
         str: 中央競馬以外で NULL になるCASE式
     """
     return f"CASE WHEN {race_alias}.keibajo_code BETWEEN '01' AND '10' THEN {case_expr} END"
+
+
+def _build_payout_cte(baken: str, count: int) -> str:
+    """1つの券種の払い戻しを1頭1行に並べるCTEのSQL文字列を返す.
+
+    Args:
+        baken (str): 券種の列名の接頭辞（"tansho" / "fukusho"）
+        count (int): haraimodoshiテーブルが持つ払い戻しの頭数
+
+    Returns:
+        str: "{baken}_payouts AS (...)" 形式のCTE SQL文字列
+    """
+    selects = [
+        f"""SELECT race_code, {baken}{i}_umaban AS umaban,
+                   CAST(TRIM({baken}{i}_haraimodoshikin) AS INTEGER) AS payout
+            FROM haraimodoshi
+            WHERE TRIM({baken}{i}_haraimodoshikin) ~ '^[0-9]+$'
+              AND TRIM({baken}{i}_haraimodoshikin)::INTEGER > 0"""
+        for i in range(1, count + 1)
+    ]
+    union = "\n            UNION ALL\n            ".join(selects)
+    return f"""{baken}_payouts AS (
+            {union}
+        )"""
