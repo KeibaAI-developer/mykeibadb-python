@@ -91,6 +91,18 @@ def test_build_payout_ctes_filters_invalid_values() -> None:
     assert "^[0-9]+$" in result
 
 
+@pytest.mark.parametrize(("baken", "count"), [("tansho", 3), ("fukusho", 5)])
+def test_build_payout_ctes_reads_all_payout_columns(baken: str, count: int) -> None:
+    """haraimodoshiが持つ払い戻しの列をすべて読み、どの列でも数字でない値と0円を除く."""
+    result = build_payout_ctes()
+    for i in range(1, count + 1):
+        payout = f"TRIM({baken}{i}_haraimodoshikin)"
+        assert f"SELECT race_code, {baken}{i}_umaban AS umaban" in result
+        assert f"{payout} ~ '^[0-9]+$'" in result
+        assert f"{payout}::INTEGER > 0" in result
+    assert f"{baken}{count + 1}_umaban" not in result
+
+
 @pytest.mark.parametrize(
     "course_kubun, week_in_course",
     [
