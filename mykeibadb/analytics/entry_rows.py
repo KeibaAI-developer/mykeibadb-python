@@ -1,5 +1,14 @@
 """umagoto_race_joho の出走の行を絞るSQL部品モジュール."""
 
+from keiba_domain import IJO_KUBUN_CODE_TO_NAME, IjoKubun
+
+# 出走したが着順が付かなかった馬の異常区分コード（競走中止・失格）
+_UNPLACED_IJO_KUBUN_CODES = tuple(
+    code
+    for code, ijo_kubun in IJO_KUBUN_CODE_TO_NAME.items()
+    if ijo_kubun in (IjoKubun.KYOSO_CHUSHI, IjoKubun.SHIKKAKU)
+)
+
 
 def ran_entry_condition(alias: str, *, history: bool = False) -> str:
     """umagoto_race_joho の行のうち、出走しなかった馬の行でない行に絞る SQL の条件式を返す.
@@ -29,4 +38,26 @@ def ran_entry_condition(alias: str, *, history: bool = False) -> str:
         f"NOT EXISTS (SELECT 1 FROM {table} {rs} "
         f"WHERE {rs}.race_code = {alias}.race_code "
         f"AND {alias}.data_kubun = '1' AND {rs}.data_kubun <> '1')"
+    )
+
+
+def tallied_entry_condition(alias: str) -> str:
+    """着度数集計の対象にする出走に絞る SQL の条件式を返す.
+
+    着順が付いた出走と、競走中止・失格の出走を残す。競走中止と失格は確定着順が 00 になるが、
+    馬券は外れになるため、着外として出走数に含める。
+    出走取消・発走除外・競走除外の出走と、結果が無い出走（発走前や中止になったレースの出走）は除く。
+    ran_entry_condition の条件も含む。
+
+    Args:
+        alias (str): umagoto_race_joho のSQLエイリアス
+
+    Returns:
+        str: WHERE 句に AND でつなげる条件式
+    """
+    unplaced_codes = ", ".join(f"'{code}'" for code in _UNPLACED_IJO_KUBUN_CODES)
+    return (
+        f"(({alias}.kakutei_chakujun ~ '^[0-9]{{2}}$' AND {alias}.kakutei_chakujun != '00') "
+        f"OR {alias}.ijo_kubun_code IN ({unplaced_codes})) "
+        f"AND {ran_entry_condition(alias)}"
     )
