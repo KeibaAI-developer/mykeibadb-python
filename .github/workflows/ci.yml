@@ -12,3 +12,4 @@ jobs:
     with:
       package_name: mykeibadb
       repo_name: mykeibadb-python
+      dependency_library: 'keiba-domain@develop'

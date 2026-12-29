@@ -30,14 +30,10 @@ from mykeibadb.analytics._models import (
     RowsDef,
     TokubetsuKyosoBangoPeriod,
 )
-from mykeibadb.analytics.entry_rows import ran_entry_condition
+from mykeibadb.analytics.entry_rows import ran_entry_condition, tallied_entry_condition
 from mykeibadb.connection import ConnectionManager
 
-_ENTRY_VALID_PARTS = [
-    "u.kakutei_chakujun ~ '^[0-9]{2}$'",
-    "u.kakutei_chakujun != '00'",
-    ran_entry_condition("u"),
-]
+_ENTRY_VALID_PARTS = [tallied_entry_condition("u")]
 _HIST_VALID_PARTS = [
     "kakutei_chakujun ~ '^[0-9]{2}$'",
     "kakutei_chakujun != '00'",
@@ -327,9 +323,7 @@ def _needs_km2_join(source: AttrSource) -> bool:
     return source.type == "sire_condition_finisher"
 
 
-def _build_attr_value_expr(
-    source: AttrSource, params: list[Any], history_before_race: bool
-) -> str:
+def _build_attr_value_expr(source: AttrSource, params: list[Any], history_before_race: bool) -> str:
     """AttrSource に応じた属性値を返す相関サブクエリ式を生成する.
 
     Args:
@@ -566,9 +560,7 @@ def _attr_agg_past_race_top_n_count(source: AttrSource, params: list[Any]) -> st
         filter_parts.append("keibajo_code = ANY(%s)")
         params.append(source.keibajo_codes)
     for filt in source.filters or []:
-        filter_parts.append(
-            build_past_race_top_n_filter_clause(filt, params, _HIST_FILTER_COLUMNS)
-        )
+        filter_parts.append(build_past_race_top_n_filter_clause(filt, params, _HIST_FILTER_COLUMNS))
     filter_clause = "\n                AND ".join(filter_parts)
     return (
         f"attr_agg AS (\n"

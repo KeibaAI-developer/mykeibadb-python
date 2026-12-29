@@ -1,8 +1,8 @@
-"""ran_entry_condition の単体テスト."""
+"""出走の行を絞る条件式の単体テスト."""
 
 import pytest
 
-from mykeibadb.analytics import ran_entry_condition
+from mykeibadb.analytics import ran_entry_condition, tallied_entry_condition
 
 
 # 正常系
@@ -44,3 +44,15 @@ def test_ran_entry_condition_subquery_alias_differs_from_alias(alias: str) -> No
 def test_ran_entry_condition_does_not_wrap_data_kubun_with_trim() -> None:
     """固定長文字列の data_kubun を TRIM で包まない."""
     assert "TRIM" not in ran_entry_condition("u")
+
+
+@pytest.mark.parametrize("alias", ["u", "u2"])
+def test_tallied_entry_condition_keeps_placed_and_unplaced_entries(alias: str) -> None:
+    """着順が付いた出走か、競走中止・失格の出走を残し、出走しなかった馬の行を除く."""
+    condition = tallied_entry_condition(alias)
+
+    assert condition == (
+        f"(({alias}.kakutei_chakujun ~ '^[0-9]{{2}}$' AND {alias}.kakutei_chakujun != '00') "
+        f"OR {alias}.ijo_kubun_code IN ('4', '5')) "
+        f"AND {ran_entry_condition(alias)}"
+    )

@@ -25,13 +25,9 @@ from mykeibadb.analytics._models import (
     RaceColFilter,
     SubjectFilter,
 )
-from mykeibadb.analytics.entry_rows import ran_entry_condition
+from mykeibadb.analytics.entry_rows import ran_entry_condition, tallied_entry_condition
 
-_ENTRY_VALID_PARTS = [
-    "u.kakutei_chakujun ~ '^[0-9]{2}$'",
-    "u.kakutei_chakujun != '00'",
-    ran_entry_condition("u"),
-]
+_ENTRY_VALID_PARTS = [tallied_entry_condition("u")]
 _HIST_VALID_PARTS = [
     "u2.kakutei_chakujun ~ '^[0-9]{2}$'",
     "u2.kakutei_chakujun != '00'",
@@ -133,9 +129,7 @@ def build_subject_filter_subquery(f: SubjectFilter, params: list[Any]) -> str:
     """
     mapping = SUBJECT_MAP[f.subject]
     if f.code is None and f.name is None:
-        raise ValueError(
-            "SubjectFilter には code または name のどちらかを指定してください。"
-        )
+        raise ValueError("SubjectFilter には code または name のどちらかを指定してください。")
     if f.code is not None and mapping.code_col is None:
         raise ValueError(
             f"{f.subject.value} はコード指定に対応していません。name を使用してください。"
@@ -360,9 +354,7 @@ def _build_past_race_top_n_count_filter(
         hist_parts.append("r2.keibajo_code = ANY(%s)")
         params.append(source.keibajo_codes)
     for filt in source.filters or []:
-        hist_parts.append(
-            build_past_race_top_n_filter_clause(filt, params, _HIST_FILTER_COLUMNS)
-        )
+        hist_parts.append(build_past_race_top_n_filter_clause(filt, params, _HIST_FILTER_COLUMNS))
     hist_where = "\n                  AND ".join(hist_parts)
     count_expr = (
         f"SELECT COUNT(*)\n"

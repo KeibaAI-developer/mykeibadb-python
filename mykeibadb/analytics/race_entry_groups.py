@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 import pandas as pd
+from keiba_domain import NOT_STARTED_IJO_KUBUN_CODES
 
 from mykeibadb.analytics._models import GroupBy
 from mykeibadb.analytics.entry_rows import ran_entry_condition
@@ -16,8 +17,6 @@ from mykeibadb.connection import ConnectionManager
 from mykeibadb.exceptions import MykeibaDBError
 
 _RACE_CODE_PATTERN = re.compile(r"^[0-9]{16}$")
-# 出走取消・発走除外・競走除外の異常区分コード
-_EXCLUDED_IJO_KUBUN_CODES = ("1", "2", "3")
 
 
 def get_race_entry_groups(
@@ -62,7 +61,7 @@ def get_race_entry_groups(
     params: list[Any] = []
 
     def build_entry_where(where_params: list[Any]) -> list[str]:
-        where_params.extend([race_code, list(_EXCLUDED_IJO_KUBUN_CODES)])
+        where_params.extend([race_code, sorted(NOT_STARTED_IJO_KUBUN_CODES)])
         return [
             "u.race_code = %s",
             "NOT (u.ijo_kubun_code = ANY(%s))",
