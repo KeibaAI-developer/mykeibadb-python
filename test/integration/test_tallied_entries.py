@@ -25,11 +25,8 @@ _SHIKKAKU_RACE = "2020110705050104"
 
 
 def _count_entries(connection_manager: ConnectionManager, where: str) -> int:
-    """集計対象の条件を満たす出走のうち、where に当たるものの数を返す."""
-    sql = (
-        "SELECT COUNT(*) AS n FROM umagoto_race_joho u "
-        f"WHERE {where} AND {tallied_entry_condition('u')}"
-    )
+    """where に当たる出走の数を返す."""
+    sql = f"SELECT COUNT(*) AS n FROM umagoto_race_joho u WHERE {where}"
     return int(connection_manager.fetch_dataframe(sql).iloc[0]["n"])
 
 
@@ -68,7 +65,8 @@ def test_tallied_entry_condition_keeps_shikkaku(connection_manager: ConnectionMa
     """失格の馬を残す."""
     where = f"u.race_code = '{_SHIKKAKU_RACE}' AND u.ijo_kubun_code = '5'"
 
-    assert _count_entries(connection_manager, where) == 1
+    condition = tallied_entry_condition("u")
+    assert _count_entries(connection_manager, f"{where} AND {condition}") == 1
 
 
 @pytest.mark.parametrize(
@@ -84,4 +82,6 @@ def test_tallied_entry_condition_excludes_entries_without_result(
     connection_manager: ConnectionManager, where: str
 ) -> None:
     """出走取消・除外の馬と、結果が無い出走を除く."""
-    assert _count_entries(connection_manager, where) == 0
+    condition = tallied_entry_condition("u")
+    assert _count_entries(connection_manager, where) > 0
+    assert _count_entries(connection_manager, f"{where} AND {condition}") == 0
