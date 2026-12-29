@@ -146,6 +146,15 @@ def test_load_entries_raises_when_finished_race_has_no_payout(mocker: MockerFixt
         load_entries(manager, [_RACE])
 
 
+def test_load_runs_raises_for_non_numeric_value(mocker: MockerFixture) -> None:
+    """数字として読めない値があると例外になる."""
+    manager = mocker.Mock()
+    manager.fetch_dataframe.return_value = pd.DataFrame([_raw_run(kakutei_chakujun="xx")])
+
+    with pytest.raises(ValueError, match="xx"):
+        load_runs(manager, ["A"])
+
+
 def test_summarize_entries_raises_for_unfinished_entries() -> None:
     """結果が出ていない出走が含まれると例外になる."""
     entries = _entries([0], [0], [0]).assign(is_finished=False)

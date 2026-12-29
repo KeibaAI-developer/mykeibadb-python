@@ -331,7 +331,7 @@ def _convert_columns(runs: pd.DataFrame) -> pd.DataFrame:
     """
     converted = runs.copy()
     for column in _NUMERIC_COLUMNS:
-        converted[column] = pd.to_numeric(converted[column], errors="coerce")
+        converted[column] = pd.to_numeric(converted[column])
     for column in _ZERO_IS_MISSING_COLUMNS:
         converted[column] = converted[column].where(converted[column] > 0)
     converted["time_sa"] = converted["time_sa"].where(converted["time_sa"].abs() < _MISSING_TIME_SA)
