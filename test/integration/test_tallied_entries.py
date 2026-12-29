@@ -24,12 +24,6 @@ _CHUSHI_BAMEI = "バスラットレオン"
 _SHIKKAKU_RACE = "2020110705050104"
 
 
-def _count_entries(connection_manager: ConnectionManager, where: str) -> int:
-    """where に当たる出走の数を返す."""
-    sql = f"SELECT COUNT(*) AS n FROM umagoto_race_joho u WHERE {where}"
-    return int(connection_manager.fetch_dataframe(sql).iloc[0]["n"])
-
-
 # 正常系
 def test_analyze_chakudo_counts_chushi_as_chakugai(
     connection_manager: ConnectionManager,
@@ -85,3 +79,9 @@ def test_tallied_entry_condition_excludes_entries_without_result(
     condition = tallied_entry_condition("u")
     assert _count_entries(connection_manager, where) > 0
     assert _count_entries(connection_manager, f"{where} AND {condition}") == 0
+
+
+def _count_entries(connection_manager: ConnectionManager, where: str) -> int:
+    """where に当たる出走の数を返す."""
+    sql = f"SELECT COUNT(*) AS n FROM umagoto_race_joho u WHERE {where}"
+    return int(connection_manager.fetch_dataframe(sql).iloc[0]["n"])
