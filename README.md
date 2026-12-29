@@ -25,8 +25,6 @@ mykeibadbは[JRA-VAN Data Lab.](https://jra-van.jp/dlb/)のデータをPostgreSQ
 
 ## インストール
 
-`keiba-domain`はPyPIに公開されていないため、先にインストールします。
-
 ```bash
 pip install -e /path/to/keiba-domain
 pip install -e /path/to/mykeibadb-python
