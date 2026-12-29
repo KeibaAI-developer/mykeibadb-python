@@ -20,11 +20,15 @@ mykeibadbは[JRA-VAN Data Lab.](https://jra-van.jp/dlb/)のデータをPostgreSQ
 - `python-dotenv>=1.0.0`
 - `paramiko>=3.0.0`
 - `pyyaml>=6.0.0`
+- `keiba-domain>=0.1.0`
 
 
 ## インストール
 
+`keiba-domain`はPyPIに公開されていないため、先にインストールします。
+
 ```bash
+pip install -e /path/to/keiba-domain
 pip install -e /path/to/mykeibadb-python
 ```
 
