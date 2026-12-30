@@ -1,6 +1,6 @@
 """海外のレースを含む継続騎乗の結合テスト.
 
-カランダガンの過去走は次のとおり（新しい順）。
+2026年11月15日より前のカランダガンの出走は次のとおり（新しい順）。
 
 - 2026年英チャンピオンS: スミヨン騎手（騎手コード 00000）
 - 2026年キングジョージ6世&QES など: バルザローナ騎手（騎手コード 00000）
@@ -24,7 +24,9 @@ from mykeibadb.connection import ConnectionManager
 
 _CALANDAGAN = "2021190001"
 _JAPAN_CUP_2025 = "2025113005050812"
-_VIRTUAL_RACE_CODE = "2099112905050812"
+# 前走が2026年の英チャンピオンSになるように、次の出走のジャパンCより前の日にする。
+# 先の日付にすると、DBに出走が追加されたときに前走が変わる。
+_VIRTUAL_RACE_CODE = "2026111505050812"
 _GROUP_BY = GroupBy(
     kind="fixed",
     source=AttrSource(type="jockey_continuity"),
@@ -61,8 +63,8 @@ def test_jockey_continuity_judges_overseas_history_by_jockey_name(
     virtual_race = VirtualRace(
         race={
             "race_code": _VIRTUAL_RACE_CODE,
-            "kaisai_nen": "2099",
-            "kaisai_gappi": "1129",
+            "kaisai_nen": "2026",
+            "kaisai_gappi": "1115",
             "keibajo_code": "05",
             "kyori": "2400",
         },
